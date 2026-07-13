@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>综合事务部 · 工作教程</title>
+
+<!-- Blocking script: apply saved theme BEFORE first paint to avoid FOLT -->
+<script>
+(function() {
+  var theme = localStorage.getItem('zonghebu-theme');
+  if (!theme) {
+    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+
+<!-- CSS -->
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/sections.css">
+
+<!-- Alpine.js (lightweight reactive UI) -->
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js" defer></script>
+</head>
+<body>
+
+<!-- Progress Bar -->
+<div id="progress-bar"></div>
+
+<!-- Mobile Menu Toggle -->
+<button class="menu-toggle" id="menuToggle" aria-label="菜单">☰</button>
+
+<!-- Sidebar Overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- =============================
+     Sidebar
+     ============================= -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">
+      <div class="sidebar-title-row">
+        <div class="title">综合事务部</div>
+        <div class="header-actions">
+          <button class="search-trigger" id="searchTrigger" title="搜索 (Ctrl+K)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+          <button class="search-trigger" id="configTrigger" title="数据库配置"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
+          <button class="theme-toggle" id="themeToggle" aria-label="切换深色/浅色模式">
+            <span class="theme-toggle-track">
+              <span class="theme-toggle-thumb">
+                <span class="thumb-icon icon-sun"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>
+                <span class="thumb-icon icon-moon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></span>
+              </span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Badge (hidden until login) -->
+  <div class="user-badge" id="userBadge" style="display:none">
+    <div class="user-avatar" id="userAvatar">👤</div>
+    <div class="user-info">
+      <div class="user-name" id="userName">未登录</div>
+      <div class="user-role" id="userRole"></div>
+    </div>
+    <button class="user-logout" id="userLogout" title="退出登录">退出</button>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+        物资工作
+      </div>
+      <button class="nav-item active" data-section="purchase">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg></span> 物资购买
+      </button>
+      <button class="nav-item" data-section="register">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg></span> 物资登记
+      </button>
+      <button class="nav-item" data-section="reimburse">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span> 报销材料准备
+      </button>
+      <button class="nav-item" data-section="summary">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> 报销汇总统计
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 12H4a2 2 0 00-2 2v4a2 2 0 002 2h16a2 2 0 002-2v-4a2 2 0 00-2-2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        打印工作
+      </div>
+      <button class="nav-item" data-section="certificate">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></span> 奖状打印
+      </button>
+      <button class="nav-item" data-section="banner">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></span> 横幅打印
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        物资管理
+      </div>
+      <button class="nav-item mgmt-nav" data-section="mgmt-dashboard" id="navDashboard">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> 库存总览
+        <span class="nav-badge" style="display:none" id="lowStockBadge">0</span>
+      </button>
+      <button class="nav-item mgmt-nav" data-section="mgmt-materials">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span> 物资列表
+      </button>
+      <button class="nav-item mgmt-nav" data-section="mgmt-inbound">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12 12 16 16 12"/><line x1="12" y1="8" x2="12" y2="16"/></svg></span> 入库登记
+      </button>
+      <button class="nav-item mgmt-nav" data-section="mgmt-outbound">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/></svg></span> 出库登记
+      </button>
+      <button class="nav-item mgmt-nav" data-section="mgmt-records">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span> 出入库记录
+      </button>
+    </div>
+  </nav>
+
+  <!-- Resize handle -->
+  <div class="sidebar-resizer" id="sidebarResizer"></div>
+</aside>
+
+<!-- =============================
+     Main Content
+     ============================= -->
+<main class="main" id="mainContent">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-badge">📘 综合事务部 · 工作教程 v1.1</div>
+    <h1>让每一件事务<br>都有章可循</h1>
+    <p>本教程面向综合事务部新人，系统梳理物资采购、登记、报销、打印等核心工作的标准流程与操作规范，帮助你快速上手、减少出错。</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" id="heroWizardBtn">🚀 开始新手指引</button>
+      <button class="btn btn-outline" onclick="document.getElementById('purchase').scrollIntoView({behavior:'smooth'})">🛒 查看购买流程</button>
+      <button class="btn btn-outline" onclick="document.getElementById('faq').scrollIntoView({behavior:'smooth'})">❓ 常见问题</button>
+    </div>
+  </section>
+
+  <!-- Content Sections -->
+  <div class="content">
+
+    <!-- =====================
+         部门概览
+         ===================== -->
+    <section class="section" id="overview">
+      <div class="section-header">
+        <h2><span class="section-icon">🏠</span> 部门概览</h2>
+        <p>了解综合事务部的职责范围、组织架构和日常工作概貌。</p>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <h3>🎯 核心职能</h3>
+          <p>综合事务部是学生组织的"大管家"，负责物资采购与管理、活动物资购买后报销材料的准备及汇总、奖状与横幅的打印等后勤保障工作。</p>
+        </div>
+        <div class="card">
+          <h3>👥 组织架构</h3>
+          <p>设部长 1 名、副部长 1-2 名，干事若干。按职能分为采购组、登记组、报销组和打印组，各组之间灵活协作。</p>
+        </div>
+        <div class="card">
+          <h3>📅 工作节奏</h3>
+          <p>活动密集期（学期初/末、大型活动前后）工作量较大，需提前规划时间；日常以物资盘点和补充库存为主，节奏相对平稳。</p>
+        </div>
+        <div class="card">
+          <h3>📞 常用联系方式</h3>
+          <p>指导老师、财务处、校团委、常用供应商等联系方式需整理成表格并保持更新，确保紧急情况能快速对接。</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>💡 新人提示：</strong> 入职第一周请先通读本教程全部章节，了解全貌后再深入具体操作。遇到任何问题，先查 FAQ 再问部长。
+      </div>
+    </section>
+
+    <!-- =====================
+         物资购买
+         ===================== -->
+    <section class="section" id="purchase">
+      <div class="section-header">
+        <h2><span class="section-icon">🛒</span> 物资购买</h2>
+        <p>从需求确认到验收登记的标准采购流程。</p>
+      </div>
+
+      <div class="card card--highlight">
+        <h3>📌 购买流程图</h3>
+        <ol class="steps">
+          <li><h4>确认需求</h4><p>与活动负责人沟通，明确物资种类、规格、数量和预算上限。填写《物资需求确认表》，由部长审批。</p></li>
+          <li><h4>供应商选择</h4><p>优先从常用供应商名录中选择，大额采购需货比三家（至少 2-3 家比价）。保留比价截图或报价单作为报销凭证。</p></li>
+          <li><h4>提交购买申请</h4><p>填写《物资购买申请表》，注明品名、数量、预估金额、用途，附上比价结果，提交部长→指导老师逐级审批。</p></li>
+          <li><h4>执行采购</h4><p>审批通过后下单购买。线上购买保留订单截图，线下购买索要正规发票（抬头、税号务必正确）。</p></li>
+          <li><h4>验收与登记</h4><p>收到物资后核对数量和质量，在《物资入库登记表》中记录，然后移交使用人或入库。不合格品及时退换。</p></li>
+        </ol>
+      </div>
+
+      <div class="callout warning">
+        <strong>⚠️ 注意：</strong> 发票抬头和税号必须与学校/组织要求一致，否则无法报销。购买前务必确认最新的开票信息。
+      </div>
+    </section>
+
+    <!-- =====================
+         物资登记
+         ===================== -->
+    <section class="section" id="register">
+      <div class="section-header">
+        <h2><span class="section-icon">📋</span> 物资登记</h2>
+        <p>入库、出库、盘点的规范操作流程。</p>
+      </div>
+
+      <div class="card">
+        <h3>📥 入库登记</h3>
+        <p>每次采购到货后，必须在当日完成入库登记：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>填写项</th><th>说明</th><th>示例</th></tr></thead>
+            <tbody>
+              <tr><td>入库日期</td><td>物资实际到货日期</td><td>2026/06/14</td></tr>
+              <tr><td>物资名称</td><td>规范命名，不要简写</td><td>A4 复印纸 80g</td></tr>
+              <tr><td>规格/型号</td><td>尽可能详细</td><td>210×297mm, 500张/包</td></tr>
+              <tr><td>数量</td><td>按最小单位计</td><td>5 包</td></tr>
+              <tr><td>单价</td><td>含税单价</td><td>¥28.00</td></tr>
+              <tr><td>来源</td><td>供应商/采购渠道</td><td>XX办公用品店</td></tr>
+              <tr><td>经办人</td><td>实际购买/接收人</td><td>张三</td></tr>
+              <tr><td>存放位置</td><td>具体存放点</td><td>活动室 B-201 储物柜 A</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card card--highlight"><h3>📤 出库登记</h3><p>物资领用时需填写出库记录，注明领用人、用途、日期和数量。消耗品（如纸张、墨盒）要重点跟踪，低于安全库存及时补货。</p></div>
+      <div class="card card--highlight"><h3>🔍 定期盘点</h3><p>每月最后一周进行库存盘点，核对账面数量与实际库存。差异超过合理范围的需查明原因并记录。盘点结果经部长签字后存档。</p></div>
+    </section>
+
+    <!-- =====================
+         报销材料准备
+         ===================== -->
+    <section class="section" id="reimburse">
+      <div class="section-header">
+        <h2><span class="section-icon">🧾</span> 报销材料准备</h2>
+        <p>活动物资购买后的报销材料清单与准备规范。</p>
+      </div>
+
+      <div class="card">
+        <h3>📋 报销必备材料清单</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>序号</th><th>材料名称</th><th>要求</th><th>备注</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>正规发票</td><td>抬头正确、税号完整、加盖发票专用章</td><td><span class="tag red">必需</span></td></tr>
+              <tr><td>2</td><td>购买明细清单</td><td>品名、数量、单价、总价清晰</td><td><span class="tag red">必需</span></td></tr>
+              <tr><td>3</td><td>报销申请单</td><td>按学校财务模板填写，审批签字完整</td><td><span class="tag red">必需</span></td></tr>
+              <tr><td>4</td><td>活动审批文件</td><td>活动批准开展的证明材料</td><td><span class="tag orange">视情况</span></td></tr>
+              <tr><td>5</td><td>比价记录</td><td>2-3 家比价截图或报价单</td><td><span class="tag green">大额采购</span></td></tr>
+              <tr><td>6</td><td>验收/签收单</td><td>证明物资已收到并投入使用</td><td><span class="tag orange">视情况</span></td></tr>
+              <tr><td>7</td><td>支付凭证</td><td>银行转账记录或支付截图</td><td><span class="tag green">推荐</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🔖 发票注意事项</h3>
+        <ul>
+          <li><strong>抬头：</strong>必须与学校/组织全称一致，不能简写或使用个人姓名</li>
+          <li><strong>税号：</strong>确认当前有效的统一社会信用代码</li>
+          <li><strong>内容：</strong>发票内容需与实际购买物资一致，不能笼统写"办公用品一批"</li>
+          <li><strong>金额：</strong>发票金额需与实际支付金额一致，如有优惠需体现折扣后金额</li>
+          <li><strong>电子发票：</strong>PDF 格式保存，文件名标注日期+用途，如 <code>20260614_某某活动物资发票.pdf</code></li>
+        </ul>
+      </div>
+
+      <div class="callout warning">
+        <strong>⚠️ 常见错误：</strong> 发票抬头写错、税号遗漏、发票内容与实际购买不符——这三项是报销被退回的最主要原因。
+      </div>
+    </section>
+
+    <!-- =====================
+         报销汇总统计
+         ===================== -->
+    <section class="section" id="summary">
+      <div class="section-header">
+        <h2><span class="section-icon">📊</span> 报销汇总统计</h2>
+        <p>多笔报销的整理、汇总与统计方法，帮助高效管理和追踪报销进度。</p>
+      </div>
+
+      <div class="card">
+        <h3>📊 报销汇总表结构</h3>
+        <p>建议用 Excel 维护一份报销总表，包含以下字段：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>字段</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>报销编号</td><td>按规则编号，如 BX-2026-001</td></tr>
+              <tr><td>活动名称</td><td>关联的活动/项目名</td></tr>
+              <tr><td>购买日期</td><td>实际购买日期</td></tr>
+              <tr><td>物资类别</td><td>办公用品 / 活动装饰 / 食品饮料 / 其他</td></tr>
+              <tr><td>金额</td><td>实际支付金额（元）</td></tr>
+              <tr><td>经办人</td><td>负责采购的成员</td></tr>
+              <tr><td>材料状态</td><td>准备中 / 已提交 / 已通过 / 已打款 / 被退回</td></tr>
+              <tr><td>提交日期</td><td>报销材料提交给财务的日期</td></tr>
+              <tr><td>备注</td><td>异常情况说明</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📈 统计维度</h3>
+        <p>定期（每月/每学期）从汇总表中提取以下统计数据：</p>
+        <ul>
+          <li><strong>按活动统计：</strong>每个活动的总支出金额</li>
+          <li><strong>按类别统计：</strong>各类物资的消费占比</li>
+          <li><strong>按时间趋势：</strong>月度支出曲线，识别高峰期</li>
+          <li><strong>报销效率：</strong>从提交到打款的平均周期</li>
+          <li><strong>异常追踪：</strong>被退回的报销单及原因分布</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- =====================
+         奖状打印
+         ===================== -->
+    <section class="section" id="certificate">
+      <div class="section-header">
+        <h2><span class="section-icon">🏆</span> 奖状打印</h2>
+        <p>荣誉证书与奖状的模板选择、信息校对和打印规范。</p>
+      </div>
+
+      <div class="card">
+        <h3>🖨️ 奖状打印流程</h3>
+        <ol class="steps">
+          <li><h4>确认需求</h4><p>与活动负责人确认奖项名称、获奖名单、颁奖时间。索要完整的获奖信息（姓名、奖项全称、日期等）。</p></li>
+          <li><h4>选择模板</h4><p>从奖状模板库中选择合适的模板。注意区分不同等级（一等奖/二等奖/优秀奖）的模板可能不同。</p></li>
+          <li><h4>信息填写与校对</h4><p>在模板中填入获奖信息。特别注意：<strong>姓名不能有错别字，日期格式统一</strong>。填写后由另一人交叉校对。</p></li>
+          <li><h4>试打印</h4><p>先用普通 A4 纸试打一份，检查排版、边距、文字对齐是否正常。确认无误再使用正式奖状纸。</p></li>
+          <li><h4>正式打印</h4><p>使用专用奖状纸（注意区分哑光/亮面），设置打印机为高质量模式。逐张检查打印质量，不合格的当场重打。</p></li>
+        </ol>
+      </div>
+      <div class="callout"><strong>💡 建议：</strong> 建立奖状打印记录表，记录每次打印的数量、纸张消耗、打印日期，方便后期统计和纸张补货。</div>
+    </section>
+
+    <!-- =====================
+         横幅打印
+         ===================== -->
+    <section class="section" id="banner">
+      <div class="section-header">
+        <h2><span class="section-icon">🎯</span> 横幅打印</h2>
+        <p>活动横幅的尺寸确认、内容排版与供应商对接。</p>
+      </div>
+      <div class="card">
+        <h3>📐 横幅打印流程</h3>
+        <ol class="steps">
+          <li><h4>确认横幅需求</h4><p>确认横幅内容（活动名称、口号、主办单位等）、尺寸（长×宽，单位米）、悬挂位置和数量。</p></li>
+          <li><h4>内容审核</h4><p>横幅文字需经指导老师审核确认，确保用词规范、无歧义、符合活动主题。</p></li>
+          <li><h4>选择供应商</h4><p>从合作过的广告制作供应商中选择，提前确认价格、工期和交付方式。常用规格参考价应有记录。</p></li>
+          <li><h4>发送制作文件</h4><p>将横幅内容（纯文本或设计稿）发送给供应商，明确颜色、字体、尺寸要求。保留沟通记录。</p></li>
+          <li><h4>验收与悬挂</h4><p>收到横幅后检查内容、尺寸、印刷质量。确认无误后签收，按计划悬挂。活动结束后及时回收。</p></li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>📏 常用横幅规格参考</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>场景</th><th>常见尺寸（宽×高）</th><th>材料</th></tr></thead>
+            <tbody>
+              <tr><td>室内讲座/会议</td><td>3m × 0.9m ~ 4m × 1.2m</td><td>普通布/写真布</td></tr>
+              <tr><td>室外活动</td><td>5m × 1.2m ~ 8m × 1.5m</td><td>防水布/灯布</td></tr>
+              <tr><td>摊位/展位</td><td>1.5m × 0.6m ~ 2m × 0.8m</td><td>KT板</td></tr>
+              <tr><td>签名墙</td><td>3m × 2m ~ 4m × 2.5m</td><td>写真+KT板</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================
+         常见问题 FAQ
+         ===================== -->
+    <section class="section" id="faq" x-data="{ active: null }" x-init="active = 0">
+      <div class="section-header">
+        <h2><span class="section-icon">❓</span> 常见问题</h2>
+        <p>新人最常遇到的问题和解答。</p>
+      </div>
+
+      <div class="accordion">
+        <div class="accordion-item" :class="{ 'open': active === 0 }">
+          <button class="accordion-trigger" @click="active = (active === 0 ? null : 0)">
+            发票抬头和税号是什么？在哪里查？
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-panel" x-show="active === 0" x-collapse>
+            <div class="accordion-panel-inner">
+              <p>发票抬头是组织的全称，税号是统一社会信用代码（18 位）。这些信息保存在部门共享文件夹的《开票信息》文件中。开票前向部长确认最新信息，因为学校信息可能会有更新。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item" :class="{ 'open': active === 1 }">
+          <button class="accordion-trigger" @click="active = (active === 1 ? null : 1)">
+            报销流程一般需要多长时间？
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-panel" x-show="active === 1" x-collapse>
+            <div class="accordion-panel-inner">
+              <p>材料齐全的情况下，从提交到打款通常需要 <strong>1-3 周</strong>。流程为：部门汇总 → 指导老师审批 → 财务处审核 → 打款。如遇财务处繁忙期（学期末）可能延长至 4 周以上，建议尽早提交。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item" :class="{ 'open': active === 2 }">
+          <button class="accordion-trigger" @click="active = (active === 2 ? null : 2)">
+            小额采购（如几十元）也需要走完整流程吗？
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-panel" x-show="active === 2" x-collapse>
+            <div class="accordion-panel-inner">
+              <p>视金额而定。低于一定金额（如 50 元以下）的零星采购可简化流程——保留付款凭证和收据即可，无需比价。但具体阈值以学校最新财务制度为准，建议向部长确认。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item" :class="{ 'open': active === 3 }">
+          <button class="accordion-trigger" @click="active = (active === 3 ? null : 3)">
+            发票丢失了怎么办？
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-panel" x-show="active === 3" x-collapse>
+            <div class="accordion-panel-inner">
+              <p>电子发票：从邮箱或购买平台重新下载即可。<br>纸质发票：联系商家补开或提供发票复印件（需加盖商家公章）。<br>预防措施：收到发票后立即拍照存档，电子发票保存到云盘备份。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item" :class="{ 'open': active === 4 }">
+          <button class="accordion-trigger" @click="active = (active === 4 ? null : 4)">
+            奖状打印出现错位或模糊怎么办？
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-panel" x-show="active === 4" x-collapse>
+            <div class="accordion-panel-inner">
+              <p>常见原因及解决：<br>1. <strong>纸张类型设置错误</strong> → 在打印机设置中选择"重磅纸"或"卡片纸"<br>2. <strong>边距不对</strong> → 先用普通纸试打，调整模板边距<br>3. <strong>打印机脏污</strong> → 清洁打印头/硒鼓<br>4. <strong>纸张受潮</strong> → 更换干燥纸张，奖状纸应密封保存</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item" :class="{ 'open': active === 5 }">
+          <button class="accordion-trigger" @click="active = (active === 5 ? null : 5)">
+            如何快速熟悉供应商？
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-panel" x-show="active === 5" x-collapse>
+            <div class="accordion-panel-inner">
+              <p>参见资料下载区的《常用供应商名录》。建议新人在入职第二周跟随老成员实地拜访 2-3 家常用供应商，建立直接联系。名录中标注了各家供应商的主营品类、价格水平、结账方式和联系方式。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item" :class="{ 'open': active === 6 }">
+          <button class="accordion-trigger" @click="active = (active === 6 ? null : 6)">
+            多个活动的报销可以合并提交吗？
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-panel" x-show="active === 6" x-collapse>
+            <div class="accordion-panel-inner">
+              <p>不建议合并。每个活动的报销材料应独立成卷，按活动装订。这样做的好处是：<br>1. 财务审核时清晰明了<br>2. 某一活动材料有问题不影响其他活动<br>3. 方便按活动追溯和统计</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================
+         文件管理（未来）
+         ===================== -->
+    <section class="section" id="files">
+      <div class="section-header">
+        <h2><span class="section-icon">📁</span> 文件管理</h2>
+        <p>报销材料的电子化归档与智能整理（持续完善中）。</p>
+      </div>
+      <div class="card">
+        <h3>📂 当前文件组织规范</h3>
+        <p>在共享文件夹中按以下目录结构组织文件：</p>
+        <div class="callout">
+          <code>📁 综合事务部/<br>&nbsp;&nbsp;├─ 📁 物资购买/<br>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├─ 购买申请表/<br>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├─ 比价记录/<br>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└─ 购买台账.xlsx<br>&nbsp;&nbsp;├─ 📁 报销材料/<br>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├─ 2026年/<br>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├─ 春季学期/<br>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└─ 秋季学期/<br>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└─ 报销汇总表.xlsx<br>&nbsp;&nbsp;├─ 📁 打印工作/<br>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├─ 奖状模板/<br>&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└─ 横幅记录.xlsx<br>&nbsp;&nbsp;├─ 📁 制度文件/<br>&nbsp;&nbsp;└─ 📁 供应商信息/</code>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🚧 功能规划</h3>
+        <p>后续版本计划加入以下功能，让文件管理更智能：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>功能</th><th>说明</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>拖拽上传</td><td>支持拖拽发票 PDF / 图片到页面，自动归档</td><td><span class="tag orange">规划中</span></td></tr>
+              <tr><td>报销材料自动检查</td><td>上传材料后自动识别缺失项</td><td><span class="tag">设计中</span></td></tr>
+              <tr><td>报销进度看板</td><td>可视化展示每笔报销的当前状态</td><td><span class="tag">设计中</span></td></tr>
+              <tr><td>智能分类</td><td>根据文件名/内容自动归类到对应文件夹</td><td><span class="tag">规划中</span></td></tr>
+              <tr><td>统计仪表盘</td><td>图表展示支出趋势、类别占比等</td><td><span class="tag">规划中</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================
+         资料下载
+         ===================== -->
+    <section class="section" id="downloads">
+      <div class="section-header">
+        <h2><span class="section-icon">📥</span> 资料下载</h2>
+        <p>常用模板和参考文档下载。</p>
+      </div>
+      <div class="card-grid">
+        <div class="card"><h3>📝 物资购买申请表</h3><p>标准采购申请表单模板</p><button class="btn btn-outline" style="margin-top:12px" onclick="alert('文件下载功能将在接入实际文件后启用')">⬇ 下载模板</button></div>
+        <div class="card"><h3>📋 物资入库登记表</h3><p>入库记录标准表格</p><button class="btn btn-outline" style="margin-top:12px" onclick="alert('文件下载功能将在接入实际文件后启用')">⬇ 下载模板</button></div>
+        <div class="card"><h3>🧾 报销申请单</h3><p>财务标准报销表单</p><button class="btn btn-outline" style="margin-top:12px" onclick="alert('文件下载功能将在接入实际文件后启用')">⬇ 下载模板</button></div>
+        <div class="card"><h3>📊 报销汇总表</h3><p>多活动报销统计表格模板</p><button class="btn btn-outline" style="margin-top:12px" onclick="alert('文件下载功能将在接入实际文件后启用')">⬇ 下载模板</button></div>
+        <div class="card"><h3>📇 常用供应商名录</h3><p>供应商联系信息汇总</p><button class="btn btn-outline" style="margin-top:12px" onclick="alert('文件下载功能将在接入实际文件后启用')">⬇ 下载模板</button></div>
+        <div class="card"><h3>📘 开票信息卡</h3><p>发票抬头、税号等开票必需信息</p><button class="btn btn-outline" style="margin-top:12px" onclick="alert('文件下载功能将在接入实际文件后启用')">⬇ 下载模板</button></div>
+      </div>
+    </section>
+
+  </div><!-- /content -->
+</main>
+
+<!-- =============================
+     Supabase Config Overlay
+     ============================= -->
+<div class="config-overlay overlay" id="configOverlay">
+  <div class="config-dialog dialog">
+    <div class="config-header">
+      <div>
+        <h3>数据库连接</h3>
+        <p>配置 Supabase 凭证以启用云端同步</p>
+      </div>
+      <button class="config-close close-btn" id="configClose">✕</button>
+    </div>
+    <div class="config-body">
+      <div class="config-status" id="configStatus">未配置数据库连接</div>
+
+      <div class="form-group">
+        <label class="form-label" for="configUrl">Project URL</label>
+        <input type="text" id="configUrl" class="form-input"
+               placeholder="https://xxxxxxxxxxxx.supabase.co" autocomplete="off" spellcheck="false">
+        <span class="form-hint">在 Supabase 项目设置 → API 页面可找到</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="configKey">Anon Public Key</label>
+        <div class="input-group">
+          <input type="password" id="configKey" class="form-input"
+                 placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." autocomplete="off" spellcheck="false">
+          <button type="button" class="input-group-btn" id="toggleKeyVis" title="显示密钥">
+            <svg class="icon-eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="icon-eye-closed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M14.12 14.12a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+        <span class="form-hint">以 <code>eyJ</code> 开头，与 Project URL 在同一页面</span>
+      </div>
+
+      <div class="config-actions">
+        <button class="btn btn-primary" id="configSave">保存配置</button>
+        <button class="btn btn-ghost" id="configClear">清除配置</button>
+      </div>
+
+      <details class="config-guide">
+        <summary>不知道如何获取？查看指南</summary>
+        <ol>
+          <li>登录 <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a> 创建项目</li>
+          <li>进入 <strong>Settings → API</strong></li>
+          <li>复制 <strong>Project URL</strong> 与 <strong>anon public key</strong></li>
+          <li>粘贴到上方输入框，点击 <strong>保存配置</strong></li>
+        </ol>
+        <div class="config-sql-note">
+          保存后在 Supabase <strong>SQL Editor</strong> 中执行项目目录下的 <code>supabase-setup.sql</code> 即可完成建表。
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- =============================
+     Auth Overlay (Login / Sign Up)
+     ============================= -->
+<div class="auth-overlay overlay" id="authOverlay">
+  <div class="auth-dialog dialog">
+    <!-- Gradient banner -->
+    <div class="auth-banner">
+      <div class="auth-banner-icon">📦</div>
+      <h3 class="auth-banner-title" id="authTitle">🔐 登录物资管理系统</h3>
+      <p class="auth-banner-sub" id="authSubtitle">使用账号密码登录以管理物资</p>
+    </div>
+    <div class="auth-tabs" id="authTabs">
+      <button class="auth-tab active" data-tab="login">登录</button>
+      <button class="auth-tab" data-tab="signup">注册</button>
+    </div>
+    <div class="auth-body">
+      <div class="form-group"><label>邮箱</label><div class="input-icon-wrap"><span class="input-icon">📧</span><input type="email" id="authEmail" placeholder="your@email.com" autocomplete="email"></div></div>
+      <div class="form-group"><label>密码</label><div class="input-icon-wrap"><span class="input-icon">🔒</span><input type="password" id="authPassword" placeholder="至少6位密码" autocomplete="current-password"></div></div>
+      <div class="form-group" id="authNameGroup" style="display:none"><label>显示名称</label><div class="input-icon-wrap"><span class="input-icon">👤</span><input type="text" id="authDisplayName" placeholder="你的姓名"></div></div>
+      <div class="form-group" id="authRoleGroup" style="display:none"><label>角色</label><select id="authRole" class="form-input"><option value="member">部门成员</option><option value="teacher">老师</option></select></div>
+      <button class="btn btn-primary auth-submit-btn" id="authSubmit">登 录</button>
+      <div class="auth-error" id="authError" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- =============================
+     Management Sections
+     ============================= -->
+<div class="content" id="mgmtContent" style="display:none">
+
+  <!-- ======== Dashboard ======== -->
+  <section class="section mgmt-section active" id="mgmt-dashboard">
+    <div class="section-header"><h2><span class="section-icon">📊</span> 库存总览</h2><p>实时查看物资库存概况、低库存预警和近期出入库动态。</p></div>
+    <div class="stats-row" id="dashboardStats">
+      <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-value" id="statTotal">--</div><div class="stat-label">物资总类数</div></div>
+      <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-value" id="statItems">--</div><div class="stat-label">在库物品总数量</div></div>
+      <div class="stat-card warn"><div class="stat-icon">⚠️</div><div class="stat-value" id="statLow">--</div><div class="stat-label">低库存预警</div></div>
+      <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-value" id="statValue">--</div><div class="stat-label">库存总价值（元）</div></div>
+    </div>
+    <div class="card"><h3>⚠️ 低库存预警</h3><div class="mgmt-table-wrap" id="lowStockTableWrap"><div class="empty-state"><div class="empty-icon">🎉</div><p>暂无低库存预警，所有物资库存充足</p></div></div></div>
+    <div class="card" style="margin-top:16px"><h3>📝 最近出入库记录</h3><div class="mgmt-table-wrap" id="recentRecordsWrap"><div class="loading-spinner"><div class="spinner"></div>加载中...</div></div></div>
+  </section>
+
+  <!-- ======== Materials List ======== -->
+  <section class="section mgmt-section" id="mgmt-materials">
+    <div class="section-header"><h2><span class="section-icon">📋</span> 物资列表</h2><p>查看和管理所有在库物资，支持搜索、筛选和排序。</p></div>
+    <div class="mgmt-toolbar">
+      <div class="search-box"><span>🔍</span><input type="text" id="matSearch" placeholder="搜索物资名称、规格、存放位置..."></div>
+      <select id="matCategoryFilter"><option value="">全部类别</option></select>
+      <select id="matStockFilter"><option value="">全部状态</option><option value="low">低库存</option><option value="normal">库存正常</option><option value="zero">已用完</option></select>
+      <button class="btn btn-outline" id="btnExportCSV">📥 导出 CSV</button>
+      <button class="btn btn-primary" id="btnAddMaterial">➕ 新增物资</button>
+    </div>
+    <div class="mgmt-table-wrap" id="materialsTableWrap"><div class="loading-spinner"><div class="spinner"></div>加载中...</div></div>
+    <div class="pagination" id="materialsPagination" style="display:none"></div>
+  </section>
+
+  <!-- ======== Inbound Form ======== -->
+  <section class="section mgmt-section" id="mgmt-inbound">
+    <div class="section-header"><h2><span class="section-icon">📥</span> 入库登记</h2><p>记录物资入库信息，可选择已有物资或新增物资。</p></div>
+    <div class="mgmt-form" id="inboundForm">
+      <h3>📥 填写入库信息</h3>
+      <div class="form-row">
+        <div class="form-group"><label>入库方式</label><select id="inboundMode"><option value="existing">选择已有物资</option><option value="new">新增物资</option></select></div>
+        <div class="form-group" id="inboundExistingGroup"><label>选择物资</label><select id="inboundMaterialId"></select></div>
+      </div>
+      <div id="inboundNewFields" style="display:none">
+        <div class="form-row"><div class="form-group"><label>物资名称 <span style="color:red">*</span></label><input type="text" id="inbName" placeholder="如：A4 复印纸"></div><div class="form-group"><label>规格/型号</label><input type="text" id="inbSpec" placeholder="如：80g, 500张/包"></div></div>
+        <div class="form-row"><div class="form-group"><label>类别 <span style="color:red">*</span></label><select id="inbCategory"><option value="办公用品">办公用品</option><option value="活动装饰">活动装饰</option><option value="食品饮料">食品饮料</option><option value="打印耗材">打印耗材</option><option value="电子设备">电子设备</option><option value="清洁用品">清洁用品</option><option value="其他">其他</option></select></div><div class="form-group"><label>单位</label><input type="text" id="inbUnit" placeholder="个/包/箱/卷" value="个"></div></div>
+        <div class="form-row"><div class="form-group"><label>最低库存预警值</label><input type="number" id="inbMinStock" placeholder="低于此数量时预警" value="5" min="0"></div><div class="form-group"><label>存放位置</label><input type="text" id="inbLocation" placeholder="如：活动室 B-201 储物柜 A"></div></div>
+      </div>
+      <div class="form-row"><div class="form-group"><label>入库数量 <span style="color:red">*</span></label><input type="number" id="inbQuantity" placeholder="数量" value="1" min="1"></div><div class="form-group"><label>单价（元）</label><input type="number" id="inbUnitPrice" placeholder="单位价格" step="0.01" min="0"></div></div>
+      <div class="form-row"><div class="form-group"><label>供应商</label><input type="text" id="inbSupplier" placeholder="供应商名称"></div><div class="form-group"><label>经办人 <span style="color:red">*</span></label><input type="text" id="inbOperator" placeholder="入库经办人"></div></div>
+      <div class="form-group"><label>备注</label><textarea id="inbNotes" placeholder="其他需要记录的信息..."></textarea></div>
+      <div class="form-actions"><button class="btn btn-primary" id="btnSubmitInbound">✅ 提交入库</button><button class="btn btn-outline" id="btnResetInbound">🔄 重置</button></div>
+    </div>
+  </section>
+
+  <!-- ======== Outbound Form ======== -->
+  <section class="section mgmt-section" id="mgmt-outbound">
+    <div class="section-header"><h2><span class="section-icon">📤</span> 出库登记</h2><p>记录物资领用/出库信息，系统自动扣减库存。</p></div>
+    <div class="mgmt-form" id="outboundForm">
+      <h3>📤 填写出库信息</h3>
+      <div class="form-group"><label>选择物资 <span style="color:red">*</span></label><select id="outboundMaterialId"></select></div>
+      <div class="callout" id="outboundStockInfo" style="display:none"><strong>📦 当前库存：</strong><span id="outboundCurrentStock">0</span></div>
+      <div class="form-row"><div class="form-group"><label>出库数量 <span style="color:red">*</span></label><input type="number" id="outbQuantity" placeholder="数量" value="1" min="1"></div><div class="form-group"><label>领用人 <span style="color:red">*</span></label><input type="text" id="outbRecipient" placeholder="领用人姓名"></div></div>
+      <div class="form-row"><div class="form-group"><label>用途</label><input type="text" id="outbPurpose" placeholder="如：某某活动使用"></div><div class="form-group"><label>经办人 <span style="color:red">*</span></label><input type="text" id="outbOperator" placeholder="出库经办人"></div></div>
+      <div class="form-group"><label>备注</label><textarea id="outbNotes" placeholder="其他需要记录的信息..."></textarea></div>
+      <div class="form-actions"><button class="btn btn-primary" id="btnSubmitOutbound">✅ 提交出库</button><button class="btn btn-outline" id="btnResetOutbound">🔄 重置</button></div>
+    </div>
+  </section>
+
+  <!-- ======== Records ======== -->
+  <section class="section mgmt-section" id="mgmt-records">
+    <div class="section-header"><h2><span class="section-icon">📝</span> 出入库记录</h2><p>查看所有入库和出库历史记录，支持按类型筛选。</p></div>
+    <div class="mgmt-toolbar">
+      <div class="search-box"><span>🔍</span><input type="text" id="recSearch" placeholder="搜索物资名称、经办人..."></div>
+      <select id="recTypeFilter"><option value="">全部类型</option><option value="inbound">入库记录</option><option value="outbound">出库记录</option></select>
+      <button class="btn btn-outline" id="btnExportRecords">📥 导出 CSV</button>
+    </div>
+    <div class="mgmt-table-wrap" id="recordsTableWrap"><div class="loading-spinner"><div class="spinner"></div>加载中...</div></div>
+    <div class="pagination" id="recordsPagination" style="display:none"></div>
+  </section>
+
+</div><!-- /mgmtContent -->
+
+<!-- =============================
+     Material Detail Modal
+     ============================= -->
+<div class="detail-overlay overlay" id="detailOverlay">
+  <div class="detail-dialog dialog">
+    <div class="detail-header">
+      <h3 id="detailTitle">📋 物资详情</h3>
+      <button class="detail-close close-btn" id="detailClose">✕</button>
+    </div>
+    <div class="detail-body" id="detailBody"></div>
+    <div class="detail-actions">
+      <button class="btn btn-primary btn-sm" id="btnDetailInbound">📥 入库</button>
+      <button class="btn btn-outline btn-sm" id="btnDetailOutbound">📤 出库</button>
+      <button class="btn btn-outline btn-sm" id="btnDetailEdit" style="margin-left:auto">✏️ 编辑</button>
+      <button class="btn btn-outline btn-sm" id="btnDetailDelete" style="color:hsl(0,55%,52%);border-color:currentColor">🗑 删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- =============================
+     Confirm Dialog
+     ============================= -->
+<div class="confirm-overlay overlay" id="confirmOverlay">
+  <div class="confirm-dialog dialog">
+    <div class="confirm-icon" id="confirmIcon">⚠️</div>
+    <h4 id="confirmTitle">确认操作</h4>
+    <p id="confirmMsg">确定要执行此操作吗？</p>
+    <div class="confirm-actions">
+      <button class="btn btn-outline" id="confirmCancel">取消</button>
+      <button class="btn btn-primary" id="confirmOk" style="background:hsl(0,55%,52%)">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- =============================
+     Toast Container
+     ============================= -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- =============================
+     Search Overlay
+     ============================= -->
+<div class="search-overlay overlay" id="searchOverlay">
+  <div class="search-dialog dialog">
+    <div class="search-input-wrap">
+      <span style="font-size:18px">🔍</span>
+      <input type="text" id="searchInput" placeholder="搜索教程内容..." autocomplete="off">
+      <span style="font-size:12px;color:var(--text-muted)">ESC 关闭</span>
+    </div>
+    <div class="search-results" id="searchResults"><div class="search-empty">输入关键词开始搜索</div></div>
+  </div>
+</div>
+
+<!-- =============================
+     Lightbox Overlay
+     ============================= -->
+<div class="lightbox-overlay overlay" id="lightboxOverlay">
+  <button class="lightbox-close close-btn" id="lightboxClose">✕</button>
+  <div class="lightbox-content" id="lightboxContent"></div>
+</div>
+
+<!-- =============================
+     Onboarding Wizard
+     ============================= -->
+<div class="wizard-overlay overlay" id="wizardOverlay">
+  <div class="wizard dialog">
+    <div class="wizard-header">
+      <h3>🚀 新人入职指引</h3>
+      <button class="wizard-close close-btn" id="wizardClose">✕</button>
+    </div>
+    <div class="wizard-steps-indicator" id="wizardDots"></div>
+    <div class="wizard-body" id="wizardBody"></div>
+    <div class="wizard-footer">
+      <button class="btn btn-outline" id="wizardPrev">← 上一步</button>
+      <span style="font-size:13px;color:var(--text-muted)" id="wizardStepLabel"></span>
+      <button class="btn btn-primary" id="wizardNext">下一步 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- =============================
+     Back to Top
+     ============================= -->
+<button class="back-to-top" id="backToTop" title="回到顶部">↑</button>
+
+<!-- =============================
+     Scripts
+     ============================= -->
+<!-- Supabase SDK (CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<!-- Application modules (order matters: dependencies first) -->
+<script src="js/utils.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/search.js"></script>
+<script src="js/wizard.js"></script>
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/materials.js"></script>
+<script src="js/inbound.js"></script>
+<script src="js/outbound.js"></script>
+<script src="js/records.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

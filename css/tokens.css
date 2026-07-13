@@ -1,0 +1,136 @@
+/* ========================================
+   tokens.css — Design Tokens + Reset + Dark Mode
+   ======================================== */
+
+/* ---------- Design Tokens (Light) ---------- */
+:root {
+  /* Brand — high-saturation blue */
+  --hue: 220;
+  --primary: hsl(220, 88%, 48%);
+  --primary-hover: hsl(220, 88%, 40%);
+  --primary-light: hsl(220, 88%, 92%);
+  --primary-ghost: hsl(220, 88%, 96%);
+  --primary-ring: hsla(220, 88%, 48%, 0.25);
+
+  /* Surfaces */
+  --bg: #f2f4f9;
+  --surface: #ffffff;
+  --surface-hover: #eef1f8;
+  --border: #dce1f0;
+  --border-light: #eaedf6;
+
+  /* Text */
+  --text: #13172a;
+  --text-secondary: #5b6078;
+  --text-muted: #8b90a5;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(30, 27, 46, 0.04);
+  --shadow-md: 0 4px 12px rgba(30, 27, 46, 0.06), 0 1px 2px rgba(30, 27, 46, 0.04);
+  --shadow-lg: 0 12px 32px rgba(30, 27, 46, 0.08), 0 2px 8px rgba(30, 27, 46, 0.04);
+  --shadow-xl: 0 24px 56px rgba(30, 27, 46, 0.12);
+
+  /* Layout */
+  --sidebar-w: 268px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  /* Typography */
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  --font-mono: "SF Mono", "Fira Code", "Consolas", "Microsoft YaHei", monospace;
+
+  /* Transitions */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --duration: 200ms;
+
+  /* Semantic Status Colors (extracted from hardcoded values) */
+  --color-success: hsl(150, 50%, 38%);
+  --color-success-bg: hsl(150, 40%, 93%);
+  --color-success-border: hsl(150, 40%, 75%);
+  --color-warning: hsl(35, 80%, 48%);
+  --color-warning-bg: hsl(35, 60%, 94%);
+  --color-warning-border: hsl(35, 50%, 78%);
+  --color-danger: hsl(0, 55%, 42%);
+  --color-danger-bg: hsl(0, 50%, 93%);
+  --color-danger-border: hsl(0, 40%, 78%);
+}
+
+/* ---------- Dark Mode ---------- */
+[data-theme="dark"] {
+  --bg: #0b0e18;
+  --surface: #131726;
+  --surface-hover: #1a1f32;
+  --border: #252a40;
+  --border-light: #1d2135;
+  --text: #e6e9f2;
+  --text-secondary: #9ca0b8;
+  --text-muted: #686d85;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-xl: 0 24px 56px rgba(0, 0, 0, 0.5);
+  --primary-light: hsl(220, 35%, 18%);
+  --primary-ghost: hsl(220, 30%, 13%);
+
+  /* Semantic colors in dark */
+  --color-success-bg: hsl(150, 20%, 10%);
+  --color-success-border: hsl(150, 20%, 25%);
+  --color-warning-bg: hsl(35, 20%, 12%);
+  --color-warning-border: hsl(35, 20%, 25%);
+  --color-danger-bg: hsl(0, 20%, 10%);
+  --color-danger-border: hsl(0, 20%, 25%);
+}
+
+/* ---------- View Transition API ---------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+::view-transition-old(root) { animation-name: fade-out; }
+::view-transition-new(root) { animation-name: fade-in; }
+
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fade-in  { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Reset & Base ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  transition: background var(--duration) var(--ease-out), color var(--duration) var(--ease-out);
+  display: flex;
+  min-height: 100vh;
+}
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; display: block; }
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--primary-ghost);
+  color: var(--primary);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+ul, ol { padding-left: 1.5em; }
+li { margin: 0.35em 0; }
